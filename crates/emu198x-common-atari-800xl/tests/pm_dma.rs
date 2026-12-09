@@ -16,7 +16,7 @@
 use std::collections::BTreeSet;
 use std::path::PathBuf;
 
-use common_atari_800xl::{Atari800xlRegion, Atari800xlState};
+use emu198x_common_atari_800xl::{Atari800xlRegion, Atari800xlState};
 
 /// DMACTL: normal playfield, display list DMA, player and missile DMA.
 const DMACTL_TWO_LINE: u8 = 0x2E;

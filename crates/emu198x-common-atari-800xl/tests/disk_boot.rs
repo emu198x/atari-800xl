@@ -11,7 +11,7 @@
 
 use std::path::PathBuf;
 
-use common_atari_800xl::{Atari800xlRegion, Atari800xlState, Disk};
+use emu198x_common_atari_800xl::{Atari800xlRegion, Atari800xlState, Disk};
 
 const LOAD_ADDRESS: u16 = 0x0700;
 

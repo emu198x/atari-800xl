@@ -30,10 +30,10 @@ impl Model {
 
     /// The physical board's memory controller.
     #[must_use]
-    pub const fn memory(self) -> common_atari_800xl::MemoryModel {
+    pub const fn memory(self) -> emu198x_common_atari_800xl::MemoryModel {
         match self {
-            Self::A800xlNtsc | Self::A800xlPal => common_atari_800xl::MemoryModel::Xl64k,
-            Self::A130xeNtsc | Self::A130xePal => common_atari_800xl::MemoryModel::Xe128k,
+            Self::A800xlNtsc | Self::A800xlPal => emu198x_common_atari_800xl::MemoryModel::Xl64k,
+            Self::A130xeNtsc | Self::A130xePal => emu198x_common_atari_800xl::MemoryModel::Xe128k,
         }
     }
 
@@ -123,8 +123,8 @@ pub fn profile_for(model: Model) -> MachineProfile {
             Model::A130xeNtsc | Model::A130xePal => 1985,
         },
         summary: match model.memory() {
-            common_atari_800xl::MemoryModel::Xl64k => "Atari 800XL — 6502C + ANTIC + GTIA + POKEY + PIA, 64 KB RAM, optional 16 KB OS ROM + 8 KB BASIC ROM, optional cartridge.",
-            common_atari_800xl::MemoryModel::Xe128k => "Atari 130XE — the 800XL's chips with 128 KB RAM: four 16 KB banks behind PORTB, separately for the CPU and ANTIC. Same OS and BASIC ROMs.",
+            emu198x_common_atari_800xl::MemoryModel::Xl64k => "Atari 800XL — 6502C + ANTIC + GTIA + POKEY + PIA, 64 KB RAM, optional 16 KB OS ROM + 8 KB BASIC ROM, optional cartridge.",
+            emu198x_common_atari_800xl::MemoryModel::Xe128k => "Atari 130XE — the 800XL's chips with 128 KB RAM: four 16 KB banks behind PORTB, separately for the CPU and ANTIC. Same OS and BASIC ROMs.",
         }
         .into(),
         // Runtime time and frame_ticks count colour clocks, two per CPU

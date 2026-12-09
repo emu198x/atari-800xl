@@ -1,8 +1,8 @@
 //! Runtime wrapper for the Atari 800XL.
 
 use crate::machine::Atari800xlMachine as Atari800xl;
-use common_atari_800xl::Disk;
-use common_atari_800xl::{Cartridge, CartridgeKind};
+use emu198x_common_atari_800xl::Disk;
+use emu198x_common_atari_800xl::{Cartridge, CartridgeKind};
 use emu198x_shell::{
     AudioPacket, CapabilitySet, ControlCommand, FirmwareSet, FramePacket, HostIo, MachineCore,
     MachineError, MachineProfile, MachineTime, MediaKind, MediaSet, PixelFormat, ResetKind,

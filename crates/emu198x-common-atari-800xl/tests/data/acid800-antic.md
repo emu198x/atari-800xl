@@ -16,7 +16,7 @@ not an ANTIC conformance claim. See the GTIA README for loader limits and setup.
 EMU198X_ACID800_ROOT=/path/to/Acid800/standalone \
 EMU198X_ROMS_ROOT=/path/to/roms \
 EMU198X_ACID800_REPORT_DIR=/tmp/acid800-results \
-cargo test -p machine-atari-800xl --test acid800_antic -- --ignored --nocapture
+cargo test -p emu198x-machine-atari-800xl --test acid800_antic -- --ignored --nocapture
 ```
 
 Reports are `antic-ntsc.json` and `antic-pal.json`, separate from the GTIA

@@ -5,7 +5,7 @@
 //! and copies each marker into RAM at `$0600` onwards. The machine boots
 //! cart-only with no OS ROM, so execution starts at the cartridge base.
 
-use common_atari_800xl::{Atari800xlRegion, Atari800xlState};
+use emu198x_common_atari_800xl::{Atari800xlRegion, Atari800xlState};
 
 /// The start of the RAM the programs report into.
 const REPORT: u16 = 0x0600;

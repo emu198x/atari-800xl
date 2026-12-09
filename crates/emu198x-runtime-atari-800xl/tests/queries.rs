@@ -5,8 +5,8 @@
 //! the generic `query` surface. A synthetic 16 KiB OS ROM makes the machine
 //! debuggable without external firmware.
 
+use emu198x_runtime_atari_800xl::{Atari800xlRuntime, Atari800xlSessionQueryProvider, Model};
 use emu198x_shell::SessionQueryProvider;
-use runtime_atari_800xl::{Atari800xlRuntime, Atari800xlSessionQueryProvider, Model};
 
 fn loaded() -> Atari800xlRuntime {
     Atari800xlRuntime::new(Model::A800xlNtsc, Some(vec![0u8; 16384]), None, None, false)

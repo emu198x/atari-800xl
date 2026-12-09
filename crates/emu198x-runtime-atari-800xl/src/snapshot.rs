@@ -60,7 +60,7 @@ struct Atari800xlRuntimeSnapshotV2 {
     version: u16,
     time: u64,
     model_id: String,
-    machine: Option<common_atari_800xl::Atari800xlState>,
+    machine: Option<emu198x_common_atari_800xl::Atari800xlState>,
     xex_bytes: Option<Vec<u8>>,
     xex_pending: bool,
 }

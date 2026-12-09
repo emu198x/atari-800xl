@@ -6,7 +6,7 @@
 //! sequence ends with both NMIs enabled. Returning 0 leaves the VBI off
 //! and the game waiting on a jiffy clock that never ticks.
 
-use common_atari_800xl::{Atari800xlRegion, Atari800xlState};
+use emu198x_common_atari_800xl::{Atari800xlRegion, Atari800xlState};
 
 #[test]
 fn read_modify_write_on_nmien_ends_with_every_nmi_enabled() {

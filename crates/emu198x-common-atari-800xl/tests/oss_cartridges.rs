@@ -22,7 +22,7 @@
 use std::collections::HashMap;
 use std::path::PathBuf;
 
-use common_atari_800xl::{Atari800xlRegion, Atari800xlState, Cartridge, CartridgeKind};
+use emu198x_common_atari_800xl::{Atari800xlRegion, Atari800xlState, Cartridge, CartridgeKind};
 use format198x_atari_8bit_atr::AtrImage;
 
 const OFFICIAL_XL_OS_CRC32: u32 = 0x1F9C_D270;
@@ -322,13 +322,13 @@ fn writers_tool_runs_its_editor_from_the_oss_8k_board() {
 }
 
 /// The sectors of an ATR image, as a disk for the drive.
-fn disk_from_atr(bytes: &[u8]) -> common_atari_800xl::Disk {
+fn disk_from_atr(bytes: &[u8]) -> emu198x_common_atari_800xl::Disk {
     let atr = AtrImage::parse(bytes).expect("ATR parses");
     let data = (1..=atr.sector_count())
         .filter_map(|sector| atr.sector(sector))
         .flatten()
         .copied()
         .collect();
-    common_atari_800xl::Disk::new(atr.sector_size(), data, atr.write_protected())
+    emu198x_common_atari_800xl::Disk::new(atr.sector_size(), data, atr.write_protected())
         .expect("a parsed ATR is a whole disk")
 }

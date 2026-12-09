@@ -30,7 +30,7 @@
 
 use std::path::PathBuf;
 
-use common_atari_800xl::{Atari800xlRegion, Atari800xlState};
+use emu198x_common_atari_800xl::{Atari800xlRegion, Atari800xlState};
 
 /// Map chip colour clocks into the full GTIA picture's pixel coordinates.
 const FIRST_HALF_CLOCK: usize = emu198x_atari_gtia::GtiaRegion::Ntsc.first_half_clock() as usize;

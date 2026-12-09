@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- First release under the `emu198x-machine-atari-800xl` name. Until now the crate was
+  `machine-atari-800xl`, versioned with the Emu198x suite and unpublished.
+
 ### Added
 
 - Host-loader entry points for copying and invoking Atari segmented executables

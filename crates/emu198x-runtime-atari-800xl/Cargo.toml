@@ -1,20 +1,22 @@
 [package]
-name = "runtime-atari-800xl"
+name = "emu198x-runtime-atari-800xl"
 description = "Atari 800XL family metadata and headless runtime wrapper"
 edition.workspace = true
-version.workspace = true
-publish = false
+# Published, and versioned on its own, since 2026-12-09, when its family
+# moved to its own repository
+# (decisions/workspace-shape.md, § Amendment 2026-11-02).
+version = "0.53.3"
 license.workspace = true
 repository.workspace = true
 
 [dependencies]
-common-atari-800xl = {path="../common-atari-800xl",version="0.53.0"}
-machine-atari-800xl-pal = {path="../machine-atari-800xl-pal",version="0.53.0"}
-machine-atari-130xe-ntsc = {path="../machine-atari-130xe-ntsc",version="0.53.0"}
-machine-atari-130xe-pal = {path="../machine-atari-130xe-pal",version="0.53.0"}
+emu198x-common-atari-800xl = {path="../emu198x-common-atari-800xl",version="0.53.0"}
+emu198x-machine-atari-800xl-pal = {path="../emu198x-machine-atari-800xl-pal",version="0.53.0"}
+emu198x-machine-atari-130xe-ntsc = {path="../emu198x-machine-atari-130xe-ntsc",version="0.53.0"}
+emu198x-machine-atari-130xe-pal = {path="../emu198x-machine-atari-130xe-pal",version="0.53.0"}
 emu198x-shell = { workspace = true }
 emu198x-atari-gtia = "0.1.3"
-machine-atari-800xl = { path = "../machine-atari-800xl", version = "0.53.0" }
+emu198x-machine-atari-800xl = { path = "../emu198x-machine-atari-800xl", version = "0.53.0" }
 format198x-atari-8bit-atr = "0.1.0"
 format198x-atari-8bit-xex = "0.1.0"
 postcard = { workspace = true }

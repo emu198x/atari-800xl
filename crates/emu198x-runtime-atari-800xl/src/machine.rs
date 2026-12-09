@@ -1,10 +1,10 @@
 //! Select among statically fixed XL/XE boards.
 use crate::Model;
-use common_atari_800xl::*;
-use machine_atari_130xe_ntsc::Atari130xe as A130xeNtsc;
-use machine_atari_130xe_pal::Atari130xe as A130xePal;
-use machine_atari_800xl::Atari800xl as A800xlNtsc;
-use machine_atari_800xl_pal::Atari800xl as A800xlPal;
+use emu198x_common_atari_800xl::*;
+use emu198x_machine_atari_130xe_ntsc::Atari130xe as A130xeNtsc;
+use emu198x_machine_atari_130xe_pal::Atari130xe as A130xePal;
+use emu198x_machine_atari_800xl::Atari800xl as A800xlNtsc;
+use emu198x_machine_atari_800xl_pal::Atari800xl as A800xlPal;
 use serde::Serialize;
 /// Concrete owner held by the family runtime.
 pub enum Atari800xlMachine {

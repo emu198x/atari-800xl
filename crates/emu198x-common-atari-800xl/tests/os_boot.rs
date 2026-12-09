@@ -4,7 +4,7 @@ use std::env;
 use std::fs;
 use std::path::PathBuf;
 
-use common_atari_800xl::{Atari800xlRegion, Atari800xlState};
+use emu198x_common_atari_800xl::{Atari800xlRegion, Atari800xlState};
 
 fn os_path() -> Option<PathBuf> {
     if let Ok(p) = env::var("EMU198X_ATARI_800XL_OS") {

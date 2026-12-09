@@ -1,6 +1,6 @@
 //! Optional end-to-end boot through each fixed physical owner, without bundling ROMs.
+use emu198x_runtime_atari_800xl::{Atari800xlRuntime, Model};
 use emu198x_shell::{HostIo, MachineCore, NullAudioSink, NullFrameSink, NullTraceSink};
-use runtime_atari_800xl::{Atari800xlRuntime, Model};
 
 #[test]
 #[ignore = "FIXTURE: needs local OS and BASIC ROMs in ~/.emu198x/roms/atari-800xl"]

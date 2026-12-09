@@ -19,7 +19,7 @@ Run from the emulator repository, using legally obtained local firmware:
 EMU198X_ACID800_ROOT=/path/to/Acid800/standalone \
 EMU198X_ROMS_ROOT=/path/to/roms \
 EMU198X_ACID800_REPORT_DIR=/tmp/acid800-results \
-cargo test -p machine-atari-800xl --test acid800_gtia -- --ignored --nocapture
+cargo test -p emu198x-machine-atari-800xl --test acid800_gtia -- --ignored --nocapture
 ```
 
 The firmware directory must contain `atari-800xl/atarixl.rom` and

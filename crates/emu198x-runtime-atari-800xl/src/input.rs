@@ -68,7 +68,7 @@ impl ControllerCache {
 /// raise the keyboard interrupt; releases clear the "key down" status.
 /// `Button` (and arrow / fire / console names arriving as `Key`) drive the
 /// P0 joystick, fire trigger, and console keys. The second joystick port
-/// and the POKEY paddle pots are not yet exposed by `machine-atari-800xl`;
+/// and the POKEY paddle pots are not yet exposed by `emu198x-machine-atari-800xl`;
 /// wiring them is deferred.
 pub(crate) fn apply_input_event(
     machine: &mut Atari800xl,

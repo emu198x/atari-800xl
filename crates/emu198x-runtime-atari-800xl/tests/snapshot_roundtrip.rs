@@ -6,10 +6,10 @@
 //! the shared `MachineCore` surface, so it needs no firmware and runs on every
 //! push.
 
+use emu198x_runtime_atari_800xl::{Atari800xlRuntime, Model};
 use emu198x_shell::{
     HostIo, MachineCore, MachineTime, NullAudioSink, NullFrameSink, NullTraceSink,
 };
-use runtime_atari_800xl::{Atari800xlRuntime, Model};
 
 const MODEL: Model = Model::A800xlNtsc;
 const WARMUP: u64 = 50_000;

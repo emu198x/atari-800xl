@@ -1,10 +1,10 @@
 //! Catalogue cold boots retain physical media, including snapshot-restored mappers.
+use emu198x_machine_atari_800xl::CartridgeKind;
+use emu198x_runtime_atari_800xl::{Atari800xlRuntime, Model, OS_FIRMWARE_ID};
 use emu198x_shell::{
     FamilyRuntime, FirmwareImage, FirmwareSet, MachineCore, MediaImage, MediaKind, MediaSet,
     ResetKind,
 };
-use machine_atari_800xl::CartridgeKind;
-use runtime_atari_800xl::{Atari800xlRuntime, Model, OS_FIRMWARE_ID};
 
 fn cart() -> Vec<u8> {
     let mut bytes = vec![0; 16];
@@ -80,7 +80,7 @@ fn replacement_preserves_cartridge_type_basic_policy_and_modified_disk_but_clear
         replacement.reset(ResetKind::Hard);
         assert_disk(&replacement);
         use emu198x_shell::SessionQueryProvider;
-        let query = runtime_atari_800xl::Atari800xlSessionQueryProvider;
+        let query = emu198x_runtime_atari_800xl::Atari800xlSessionQueryProvider;
         assert_eq!(
             query
                 .query(&replacement, "program.loaded")

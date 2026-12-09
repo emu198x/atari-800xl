@@ -25,7 +25,7 @@
 
 use std::path::PathBuf;
 
-use common_atari_800xl::{Atari800xlRegion, Atari800xlState};
+use emu198x_common_atari_800xl::{Atari800xlRegion, Atari800xlState};
 
 fn rom_dir() -> Option<PathBuf> {
     let root = std::env::var_os("EMU198X_ROMS_ROOT")

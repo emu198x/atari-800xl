@@ -4,11 +4,11 @@
 //! otherwise (#1401). These use an image the CRC32 table cannot know, so the
 //! only thing that can make it an OSS board is the caller.
 
+use emu198x_runtime_atari_800xl::{Atari800xlRuntime, CartridgeKind, Model};
 use emu198x_shell::{
     HeadlessSession, MachineCore, MachineError, MediaImage, MediaKind, MediaSet, ResetKind,
     SessionError,
 };
-use runtime_atari_800xl::{Atari800xlRuntime, CartridgeKind, Model};
 
 /// Four 4 KB banks, each filled with its own number.
 fn four_banks() -> Vec<u8> {
@@ -42,7 +42,7 @@ fn kind(runtime: &Atari800xlRuntime) -> Option<CartridgeKind> {
     runtime
         .machine()
         .and_then(|machine| machine.cartridge())
-        .map(machine_atari_800xl::Cartridge::kind)
+        .map(emu198x_machine_atari_800xl::Cartridge::kind)
 }
 
 fn invalid_media_reason(err: SessionError) -> String {

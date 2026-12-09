@@ -1,8 +1,8 @@
 //! ATR disk images through the runtime media surface: the `disk-1` slot,
 //! the drive keeping its disk across a reset, and eject.
 
+use emu198x_runtime_atari_800xl::{Atari800xlRuntime, Model};
 use emu198x_shell::{MachineCore, MachineError, MediaImage, MediaKind, MediaSet, ResetKind};
-use runtime_atari_800xl::{Atari800xlRuntime, Model};
 
 /// A single-density ATR of `sectors` sectors, every byte of sector `n`
 /// holding `n`.

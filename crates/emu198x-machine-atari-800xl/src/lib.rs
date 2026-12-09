@@ -1,6 +1,8 @@
 //! One fixed atari-800xl board over the original common engine.
-use common_atari_800xl::{Atari800xlBoard, Atari800xlCore};
-pub use common_atari_800xl::{Atari800xlRegion, Cartridge, CartridgeKind, Disk, MemoryModel};
+use emu198x_common_atari_800xl::{Atari800xlBoard, Atari800xlCore};
+pub use emu198x_common_atari_800xl::{
+    Atari800xlRegion, Cartridge, CartridgeKind, Disk, MemoryModel,
+};
 /// Fixed physical wiring.
 pub struct Board;
 impl Atari800xlBoard for Board {
@@ -14,7 +16,7 @@ pub type Atari800xl = Atari800xlCore<Board>;
 #[cfg(test)]
 mod tests {
     use super::*;
-    use common_atari_800xl::Atari800xlState;
+    use emu198x_common_atari_800xl::Atari800xlState;
     fn cartridge() -> Vec<u8> {
         include_bytes!("../../../test-data/atari/gtia-modes/atari-800xl-gtia-modes.bin").to_vec()
     }

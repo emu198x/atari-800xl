@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- First release under the `emu198x-runtime-atari-800xl` name. Until now the crate was
+  `runtime-atari-800xl`, versioned with the Emu198x suite and unpublished.
+
 ### Added
 
 - XEX program media with ordered segment loading and INIT/RUN execution

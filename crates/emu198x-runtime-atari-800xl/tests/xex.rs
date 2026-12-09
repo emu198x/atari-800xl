@@ -1,10 +1,10 @@
 //! Atari segmented executable loading through the runtime media surface.
 
+use emu198x_runtime_atari_800xl::{Atari800xlRuntime, Model};
 use emu198x_shell::{
     HostIo, MachineCore, MachineError, MachineTime, MediaImage, MediaKind, MediaSet, NullAudioSink,
     NullFrameSink, NullTraceSink,
 };
-use runtime_atari_800xl::{Atari800xlRuntime, Model};
 
 fn segment(image: &mut Vec<u8>, start: u16, bytes: &[u8]) {
     let end = start + u16::try_from(bytes.len()).expect("small test segment") - 1;

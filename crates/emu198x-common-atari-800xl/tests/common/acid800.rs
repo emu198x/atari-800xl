@@ -1,7 +1,7 @@
 //! Shared original Acid800 runner. Known guest failures never count as passes.
 use std::path::{Path, PathBuf};
 
-use common_atari_800xl::{Atari800xlRegion, Atari800xlState};
+use emu198x_common_atari_800xl::{Atari800xlRegion, Atari800xlState};
 use serde::Deserialize;
 use sha2::{Digest, Sha256};
 
