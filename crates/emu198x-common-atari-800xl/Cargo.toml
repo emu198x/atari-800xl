@@ -23,7 +23,7 @@ format198x-atari-8bit-atr = "0.1.0"
 sha2 = { workspace = true }
 serde_json = { workspace = true }
 format198x-atari-8bit-xex = "0.1.0"
-emu198x-test-skip = { path = "../emu198x-test-skip", version = "0.1.0" }
+emu198x-test-skip = "0.1"
 postcard = { workspace = true }
 
 [lints]
