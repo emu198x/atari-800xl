@@ -1,0 +1,7 @@
+# Carried from emu198x/emu198x's .gitattributes with these paths.
+/test-data/atari-800xl/board-split-v21/*.state binary
+/test-data/atari-800xl/board-split-v21/*.frames binary
+/test-data/atari-800xl/board-split-v21/*.audio binary
+/test-data/atari/dli-timing/*.bin binary
+/test-data/atari/gtia-modes/*.bin binary
+/test-data/atari/pm-dma/*.bin binary
