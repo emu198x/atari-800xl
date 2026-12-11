@@ -26,3 +26,14 @@ jobs:
       coverage-floor: 88
       # emu198x-shell's audio and gamepad backends.
       linux-packages: pkg-config libasound2-dev libudev-dev
+      # The player/missile DMA, GTIA mode and display-list interrupt probes
+      # are committed as binaries beside their source. A stale image would
+      # keep every test passing against the wrong program, so each is rebuilt
+      # and compared. Raise the assembler pin deliberately, and rebuild the
+      # images in the same commit.
+      fixture-checks: |
+        python3 test-data/atari/pm-dma/build.py --check
+        python3 test-data/atari/gtia-modes/build.py --check
+        python3 test-data/atari/dli-timing/build.py --check
+      asm198x-tag: asm198x-v0.0.56
+      asm198x-sha256: 84ea0acce839f05d7e9fe8956daea5fc9750eff9eed9a55980dce85c1e37211c
