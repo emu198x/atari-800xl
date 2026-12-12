@@ -199,6 +199,8 @@ impl emu198x_atari_antic::AnticMemory for AnticView<'_> {
 #[derive(Serialize, Deserialize)]
 pub struct Atari800xlState {
     cpu: M6502,
+    #[serde(skip)]
+    cpu_bus_observer: Option<CpuBusObserver>,
     antic: Antic,
     gtia: Gtia,
     pokey: Pokey,
@@ -233,7 +235,14 @@ pub struct Atari800xlState {
 /// How long OPTION is held for the OS after a cold start with BASIC off.
 const OPTION_HOLD_FRAMES: u64 = 60;
 
+type CpuBusObserver = Box<dyn FnMut(u64, &M6502) + Send + Sync>;
+
 impl Atari800xlState {
+    /// Observes CPU pins after bus service on each slot the CPU owns.
+    pub fn observe_cpu_bus(&mut self, observer: impl FnMut(u64, &M6502) + Send + Sync + 'static) {
+        self.cpu_bus_observer = Some(Box::new(observer));
+    }
+
     /// Create a new Atari 800XL.
     ///
     /// `os_rom` should be 16 KB (covers `$C000-$FFFF` with a `$D000-$D7FF`
@@ -314,6 +323,7 @@ impl Atari800xlState {
 
         let mut sys = Self {
             cpu,
+            cpu_bus_observer: None,
             antic: Antic::new(region.antic_region()),
             gtia: Gtia::new(region.gtia_region()),
             pokey,
@@ -527,6 +537,9 @@ impl Atari800xlState {
                 } else {
                     self.cpu.data
                 };
+                if let Some(observe) = &mut self.cpu_bus_observer {
+                    observe(self.master_clock, &self.cpu);
+                }
                 self.cpu.tick();
             }
             if let Some(sample) = self.antic.complete_virtual_dma(self.dma_bus_data) {
