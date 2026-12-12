@@ -279,7 +279,7 @@ dependencies = [
 
 [[package]]
 name = "emu198x-common-atari-800xl"
-version = "0.53.3"
+version = "0.53.4"
 dependencies = [
  "emu198x-atari-antic",
  "emu198x-atari-gtia",
@@ -298,28 +298,28 @@ dependencies = [
 
 [[package]]
 name = "emu198x-machine-atari-130xe-ntsc"
-version = "0.53.3"
+version = "0.53.4"
 dependencies = [
  "emu198x-common-atari-800xl",
 ]
 
 [[package]]
 name = "emu198x-machine-atari-130xe-pal"
-version = "0.53.3"
+version = "0.53.4"
 dependencies = [
  "emu198x-common-atari-800xl",
 ]
 
 [[package]]
 name = "emu198x-machine-atari-800xl"
-version = "0.53.3"
+version = "0.53.4"
 dependencies = [
  "emu198x-common-atari-800xl",
 ]
 
 [[package]]
 name = "emu198x-machine-atari-800xl-pal"
-version = "0.53.3"
+version = "0.53.4"
 dependencies = [
  "emu198x-common-atari-800xl",
 ]
@@ -344,7 +344,7 @@ dependencies = [
 
 [[package]]
 name = "emu198x-runtime-atari-800xl"
-version = "0.53.3"
+version = "0.53.4"
 dependencies = [
  "emu198x-atari-gtia",
  "emu198x-common-atari-800xl",

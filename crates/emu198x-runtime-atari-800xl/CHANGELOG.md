@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.53.4](https://github.com/emu198x/atari-800xl/compare/emu198x-runtime-atari-800xl-v0.53.3...emu198x-runtime-atari-800xl-v0.53.4) - 2026-12-12
+
+### Added
+
+- expose CPU bus activity for deterministic replay
+
 ### Changed
 
 - First release under the `emu198x-runtime-atari-800xl` name. Until now the crate was
