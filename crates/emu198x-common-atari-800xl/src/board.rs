@@ -17,6 +17,11 @@ impl<B: Atari800xlBoard> Serialize for Atari800xlCore<B> {
     }
 }
 impl<B: Atari800xlBoard> Atari800xlCore<B> {
+    /// Adds a diagnostic observer to the active CPU bus.
+    pub fn observe_cpu_bus(&mut self, observer: impl FnMut(u64, &M6502) + Send + Sync + 'static) {
+        self.state.observe_cpu_bus(observer);
+    }
+
     /// Construct this board from optional firmware and a cartridge image.
     pub fn new(
         os: Option<Vec<u8>>,

@@ -24,6 +24,11 @@ macro_rules! dispatch {
     };
 }
 impl Atari800xlMachine {
+    /// Adds a diagnostic observer to the active board's CPU bus.
+    pub fn observe_cpu_bus(&mut self, observer: impl FnMut(u64, &M6502) + Send + Sync + 'static) {
+        dispatch!(self, m => m.observe_cpu_bus(observer));
+    }
+
     pub(crate) fn with_cartridge(
         os: Option<Vec<u8>>,
         basic: Option<Vec<u8>>,
