@@ -235,12 +235,15 @@ pub struct Atari800xlState {
 /// How long OPTION is held for the OS after a cold start with BASIC off.
 const OPTION_HOLD_FRAMES: u64 = 60;
 
-type CpuBusObserver = Box<dyn FnMut(u64, &M6502) + Send + Sync>;
+// A callback can own mutable host state. Poison it on panic so a caller
+// that catches the unwind cannot silently reuse a partial trace. The
+// machine keeps its unwind-safety traits without restricting observers.
+type CpuBusObserver = Box<std::sync::Mutex<dyn FnMut(u64, &M6502) + Send + Sync>>;
 
 impl Atari800xlState {
     /// Observes CPU pins after bus service on each slot the CPU owns.
     pub fn observe_cpu_bus(&mut self, observer: impl FnMut(u64, &M6502) + Send + Sync + 'static) {
-        self.cpu_bus_observer = Some(Box::new(observer));
+        self.cpu_bus_observer = Some(Box::new(std::sync::Mutex::new(observer)));
     }
 
     /// Create a new Atari 800XL.
@@ -537,8 +540,11 @@ impl Atari800xlState {
                 } else {
                     self.cpu.data
                 };
-                if let Some(observe) = &mut self.cpu_bus_observer {
-                    observe(self.master_clock, &self.cpu);
+                if let Some(observe) = &self.cpu_bus_observer {
+                    observe.lock().expect("CPU bus observer panicked")(
+                        self.master_clock,
+                        &self.cpu,
+                    );
                 }
                 self.cpu.tick();
             }
