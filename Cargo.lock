@@ -344,7 +344,7 @@ dependencies = [
 
 [[package]]
 name = "emu198x-runtime-atari-800xl"
-version = "0.53.4"
+version = "0.54.0"
 dependencies = [
  "emu198x-atari-gtia",
  "emu198x-common-atari-800xl",
