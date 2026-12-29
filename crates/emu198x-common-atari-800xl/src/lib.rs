@@ -2251,6 +2251,32 @@ mod tests {
         }
     }
 
+    /// A debugger stepping one instruction must see everything drawn so far.
+    #[test]
+    fn a_single_step_leaves_the_gtia_up_to_date() {
+        let mut state = 0x5EED_u64;
+        let mut rng = move |n: u64| {
+            state = state
+                .wrapping_mul(6_364_136_223_846_793_005)
+                .wrapping_add(1);
+            (state >> 33) % n
+        };
+        let mut sys = Atari800xlState::new(
+            None,
+            None,
+            Some(random_cart(&mut rng)),
+            Atari800xlRegion::Ntsc,
+            false,
+        )
+        .expect("a cartridge");
+        for step in 0..20_000 {
+            sys.step_instruction();
+            let seen = sys.framebuffer().to_vec();
+            sys.settle_gtia();
+            assert!(sys.framebuffer() == seen, "step {step} left drawing owed");
+        }
+    }
+
     /// Random reads and writes of the video registers, with delays and WSYNC,
     /// over a display list of random modes.
     fn random_cart(rng: &mut impl FnMut(u64) -> u64) -> Vec<u8> {
