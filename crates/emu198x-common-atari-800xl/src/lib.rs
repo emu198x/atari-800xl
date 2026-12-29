@@ -405,6 +405,7 @@ impl Atari800xlState {
     /// Complete the current fixed raster, anchored to the master clock.
     pub fn run_native_frame(&mut self) -> (u64, bool) {
         let start = self.master_clock;
+        self.settle_gtia();
         self.gtia.fill_border();
         loop {
             self.tick_colour_clock();
@@ -412,6 +413,7 @@ impl Atari800xlState {
                 break;
             }
         }
+        self.settle_gtia();
         self.frame_count += 1;
         (self.master_clock - start, true)
     }
@@ -424,6 +426,7 @@ impl Atari800xlState {
         while self.master_clock < target {
             self.tick_colour_clock();
         }
+        self.settle_gtia();
         self.frame_count += 1;
         self.master_clock - start
     }
@@ -462,6 +465,7 @@ impl Atari800xlState {
             self.gtia.fill_border();
         }
         self.tick_colour_clock();
+        self.settle_gtia();
     }
 
     fn tick_colour_clock(&mut self) {
@@ -475,11 +479,6 @@ impl Atari800xlState {
         }
 
         self.master_clock += 1;
-
-        // Advance playfield compositing to the beam's new position, sampling
-        // the live colour registers as it goes.
-        let line_cc = (self.master_clock % ccpl) as u16;
-        self.gtia.composite_to_beam(line_cc);
 
         // When the line completes, overlay players/missiles + collisions.
         if self.master_clock.is_multiple_of(ccpl) {
@@ -508,6 +507,7 @@ impl Atari800xlState {
             // NMOS writes must finish before the following read is held.
             // RDY stalls reads only, including after both writes of INC WSYNC.
             if self.antic.phantom_pm_active() {
+                self.settle_gtia();
                 if self.line_cycle == 1 {
                     if let Some(byte) = self.antic.display_list_bus_byte(1) {
                         self.gtia
@@ -549,6 +549,7 @@ impl Atari800xlState {
                 self.cpu.tick();
             }
             if let Some(sample) = self.antic.complete_virtual_dma(self.dma_bus_data) {
+                self.settle_gtia_for_sample(sample.colour_clock);
                 self.gtia
                     .accept_playfield_sample(sample.colour_clock, &sample.pixels, sample.mode);
             }
@@ -559,9 +560,26 @@ impl Atari800xlState {
         }
     }
 
+    /// Draw up to the beam. The GTIA falls behind while nothing touches it.
+    fn settle_gtia(&mut self) {
+        let line_cc = (self.master_clock % u64::from(COLOUR_CLOCKS_PER_LINE)) as u16;
+        // `finish_scanline` has already drawn a line that has just ended.
+        if line_cc != 0 {
+            self.gtia.composite_to_beam(line_cc);
+        }
+    }
+
+    /// Settle if a fetched pixel group lands where the beam has already been.
+    fn settle_gtia_for_sample(&mut self, colour_clock: u16) {
+        if u64::from(colour_clock) <= self.master_clock % u64::from(COLOUR_CLOCKS_PER_LINE) {
+            self.settle_gtia();
+        }
+    }
+
     /// Apply ANTIC's retained hires override during vertical blanking.
     fn update_vertical_blank(&mut self) {
         if let Some(output) = self.antic.vertical_blank_playfield() {
+            self.settle_gtia();
             self.gtia
                 .set_vertical_blank(output.mode == emu198x_atari_gtia::AnticMode::Blank);
             self.gtia
@@ -579,10 +597,14 @@ impl Atari800xlState {
             memory: self.memory,
         };
         let (taken, sample) = self.antic.clock_dma(self.line_cycle, &view);
-        if let Some((mode, width)) = self.antic.live_playfield_window() {
+        if let Some((mode, width)) = self.antic.live_playfield_window()
+            && !self.gtia.has_playfield_window(width, mode)
+        {
+            self.settle_gtia();
             self.gtia.set_playfield_window(width, mode);
         }
         if let Some(sample) = sample {
+            self.settle_gtia_for_sample(sample.colour_clock);
             self.gtia
                 .accept_playfield_sample(sample.colour_clock, &sample.pixels, sample.mode);
         }
@@ -723,6 +745,7 @@ impl Atari800xlState {
                 self.ram[addr as usize]
             }
             0xD000..=0xD0FF => {
+                self.settle_gtia();
                 let value = self.gtia.read(addr as u8);
                 if addr & 0x1F == 0x1F && self.frame_count < self.option_held_until_frame {
                     if self.cpu.regs.pc >= 0xC000 {
@@ -762,7 +785,10 @@ impl Atari800xlState {
                 let index = ram_index(self.memory, self.effective_portb(), addr, false);
                 self.ram[index] = value;
             }
-            0xD000..=0xD0FF => self.gtia.write_from_cpu(addr as u8, value),
+            0xD000..=0xD0FF => {
+                self.settle_gtia();
+                self.gtia.write_from_cpu(addr as u8, value);
+            }
             0xD100..=0xD1FF => {}
             0xD200..=0xD2FF => self.pokey.write(addr as u8, value),
             0xD300..=0xD3FF => self.pia.write(Self::bus_to_pia_addr(addr), value),
@@ -1030,6 +1056,7 @@ impl Atari800xlState {
             self.tick_colour_clock();
             ticks += 1;
         }
+        self.settle_gtia();
         ticks
     }
 }
@@ -2164,6 +2191,117 @@ mod tests {
         assert_eq!(sys.pia.input_a & 0x01, 0);
         sys.set_joystick(false, false, false, false);
         assert_eq!(sys.pia.input_a & 0x0F, 0x0F);
+    }
+
+    /// Letting the GTIA fall behind must never show. Each random program is
+    /// raced against the same machine settled after every colour clock.
+    #[test]
+    fn a_waiting_gtia_matches_one_settled_every_clock() {
+        for seed in 1..=12_u64 {
+            let mut state = 0x800_5EED * seed;
+            let mut rng = move |n: u64| {
+                state ^= state << 13;
+                state ^= state >> 7;
+                state ^= state << 17;
+                (state >> 20) % n
+            };
+            let cart = random_cart(&mut rng);
+            let region = [Atari800xlRegion::Ntsc, Atari800xlRegion::Pal][seed as usize % 2];
+            let make = || {
+                let mut sys = Atari800xlState::new(None, None, Some(cart.clone()), region, false)
+                    .expect("a cartridge");
+                for (at, byte) in sys.ram.iter_mut().enumerate().take(0xA000).skip(0x2000) {
+                    *byte = (at as u64).wrapping_mul(0x9E37_79B9 * seed) as u8 ^ (at >> 8) as u8;
+                }
+                sys
+            };
+            let (mut waiting, mut settled) = (make(), make());
+            for turn in 0..60 {
+                let mut clocks = [1 + rng(60), 1 + rng(3000), 1 + rng(60_000)][rng(3) as usize];
+                if rng(3) == 0 {
+                    // Stop exactly where a line ends.
+                    let line = u64::from(COLOUR_CLOCKS_PER_LINE);
+                    clocks += line - (waiting.master_clock + clocks) % line;
+                }
+                for _ in 0..clocks {
+                    waiting.tick_colour_clock();
+                    settled.tick_colour_clock();
+                    let line_cc = (settled.master_clock % u64::from(COLOUR_CLOCKS_PER_LINE)) as u16;
+                    if line_cc != 0 {
+                        settled.gtia.composite_to_beam(line_cc);
+                    }
+                }
+                waiting.settle_gtia();
+                assert!(
+                    waiting.framebuffer() == settled.framebuffer(),
+                    "seed {seed}, turn {turn}: picture"
+                );
+                assert!(
+                    postcard::to_allocvec(&waiting).expect("saves")
+                        == postcard::to_allocvec(&settled).expect("saves"),
+                    "seed {seed}, turn {turn}: saved state"
+                );
+            }
+            let colours: std::collections::BTreeSet<_> = waiting.framebuffer().iter().collect();
+            assert!(colours.len() > 8, "seed {seed} drew almost nothing");
+            assert!(
+                (0xA000..0xB800).contains(&waiting.cpu.regs.pc),
+                "seed {seed} left its program"
+            );
+        }
+    }
+
+    /// Random reads and writes of the video registers, with delays and WSYNC,
+    /// over a display list of random modes.
+    fn random_cart(rng: &mut impl FnMut(u64) -> u64) -> Vec<u8> {
+        let mut cart = vec![0xEA; 0x2000];
+        let mut code = vec![0x78, 0xD8, 0xA2, 0xFF, 0x9A]; // SEI, CLD, LDX #$FF, TXS
+        let store = |code: &mut Vec<u8>, register: u16, value: u8| {
+            // LDA #value : STA register
+            let [lo, hi] = register.to_le_bytes();
+            code.extend([0xA9, value, 0x8D, lo, hi]);
+        };
+        store(&mut code, 0xD402, 0x00); // DLISTL
+        store(&mut code, 0xD403, 0xB8); // DLISTH: the list is in the cartridge
+        store(&mut code, 0xD407, 0x40); // PMBASE
+        store(&mut code, 0xD409, 0x50); // CHBASE
+        store(&mut code, 0xD400, 0x3E); // DMACTL: everything on
+        store(&mut code, 0xD01D, 0x03); // GRACTL
+        let start = 0xA000 + code.len() as u16;
+        while code.len() < 0x1700 {
+            match rng(10) {
+                0..=3 => {
+                    let register = rng(0x20) as u16;
+                    let value = match register {
+                        0x1B if rng(3) != 0 => rng(64) as u8,
+                        0x1D => 3,
+                        _ => rng(256) as u8,
+                    };
+                    store(&mut code, 0xD000 + register, value);
+                }
+                4 => store(&mut code, 0xD400, 0x20 | rng(32) as u8),
+                5 => store(&mut code, 0xD404 + rng(2) as u16, rng(16) as u8),
+                6 => store(&mut code, 0xD40A, 0), // WSYNC
+                // LDA collision : STA COLBK, so a wrong read shows
+                7 | 8 => code.extend([0xAD, rng(0x15) as u8, 0xD0, 0x8D, 0x1A, 0xD0]),
+                // LDX #n : DEX : BNE
+                _ => code.extend([0xA2, 1 + rng(60) as u8, 0xCA, 0xD0, 0xFD]),
+            }
+        }
+        let [lo, hi] = start.to_le_bytes();
+        code.extend([0x4C, lo, hi]);
+        cart[..code.len()].copy_from_slice(&code);
+        let mut list = vec![0x70, 0x70];
+        for _ in 0..40 {
+            let mode = 2 + rng(14) as u8;
+            // Load an address, and sometimes scroll.
+            list.extend([mode | 0x40 | (rng(4) as u8) << 4, rng(256) as u8, 0x60]);
+        }
+        list.extend([0x41, 0x00, 0xB8]);
+        cart[0x1800..0x1800 + list.len()].copy_from_slice(&list);
+        // No OS: the cartridge starts at $A000, through $BFFA and $BFFE.
+        cart[0x1FFA..].copy_from_slice(&[0x00, 0xA0, 0x00, 0x04, 0x00, 0xA0]);
+        cart
     }
 }
 
