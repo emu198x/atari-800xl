@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.54.1](https://github.com/emu198x/atari-800xl/compare/emu198x-runtime-atari-800xl-v0.54.0...emu198x-runtime-atari-800xl-v0.54.1) - 2026-12-29
+
+### Performance
+
+- run the Atari 800XL with half the processor time
+
 ## [0.54.0](https://github.com/emu198x/atari-800xl/compare/emu198x-runtime-atari-800xl-v0.53.4...emu198x-runtime-atari-800xl-v0.54.0) - 2026-12-22
 
 ### Added
