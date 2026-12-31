@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.53.6](https://github.com/emu198x/atari-800xl/compare/emu198x-common-atari-800xl-v0.53.5...emu198x-common-atari-800xl-v0.53.6) - 2026-12-31
+
+### Fixed
+
+- stop memory growing while an Atari 800XL plays
+
 ## [0.53.5](https://github.com/emu198x/atari-800xl/compare/emu198x-common-atari-800xl-v0.53.4...emu198x-common-atari-800xl-v0.53.5) - 2026-12-29
 
 ### Performance
