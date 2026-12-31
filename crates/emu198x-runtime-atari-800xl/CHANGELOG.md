@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.54.3](https://github.com/emu198x/atari-800xl/compare/emu198x-runtime-atari-800xl-v0.54.2...emu198x-runtime-atari-800xl-v0.54.3) - 2026-12-31
+
+### Dependencies
+
+- updated the following local packages: emu198x-common-atari-800xl, emu198x-machine-atari-130xe-ntsc, emu198x-machine-atari-130xe-pal, emu198x-machine-atari-800xl, emu198x-machine-atari-800xl-pal
+
 ## [0.54.2](https://github.com/emu198x/atari-800xl/compare/emu198x-runtime-atari-800xl-v0.54.1...emu198x-runtime-atari-800xl-v0.54.2) - 2026-12-30
 
 ### Performance
