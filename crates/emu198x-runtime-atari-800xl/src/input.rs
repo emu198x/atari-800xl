@@ -13,9 +13,24 @@
 //! unshifted table for the base codes, the shift table for the shifted
 //! symbols. Key names are single characters (the literal character to type)
 //! plus a few multi-letter names for non-printing keys.
+//!
+//! # Controllers
+//!
+//! `port` is the number on the controller jack, 1 or 2; 0 means jack 1 too.
+//! Events for any other port are dropped. `Key` events drive jack 1.
+//!
+//! - Joystick: `Button` events `up`, `down`, `left`, `right` and `fire`.
+//! - Paddles, two to a jack: an `Axis` event `x` turns the jack's first paddle
+//!   and `y` its second, positive clockwise. Their buttons are `Button` events
+//!   `trigger` and `trigger2`.
+//! - An `Aim` event turns the first paddle, from fully anticlockwise at the
+//!   left of the picture to fully clockwise at the right, so that a mouse can
+//!   stand in for one. Aiming off the picture leaves the paddle where it was.
+//!
+//! A jack is empty until one of its paddles is turned.
 
 use crate::machine::Atari800xlMachine as Atari800xl;
-use emu198x_shell::InputEvent;
+use emu198x_shell::{InputEvent, aim_to_pixels};
 
 /// Shift modifier bit in a POKEY scan code. Bit 6, not bit 7 — bit 7 is
 /// Control, and sending a shifted symbol with it set asks the OS for the
@@ -24,16 +39,32 @@ use emu198x_shell::InputEvent;
 /// it.
 const SHIFT: u8 = 0x40;
 
-/// Host-side mirror of the P0 joystick directions, fire trigger, and the
-/// three console keys (Start / Select / Option), re-applied via the
-/// machine's full-state setters on every event.
-#[derive(Clone, Copy, Debug, Default)]
-pub(crate) struct ControllerCache {
+/// The count a fully anticlockwise paddle reads; fully clockwise is 1.
+const PADDLE_MAX: u8 = 228;
+
+/// Steps between a paddle's two ends.
+const PADDLE_TRAVEL: u8 = PADDLE_MAX - 1;
+
+/// What is held or turned on one controller jack.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+struct Jack {
     up: bool,
     down: bool,
     left: bool,
     right: bool,
     fire: bool,
+    /// The buttons of the jack's two paddles.
+    triggers: [bool; 2],
+    /// Where the jack's two paddles are turned to, once they have been.
+    paddles: [Option<u8>; 2],
+}
+
+/// Host-side mirror of the controllers in both jacks and the three console
+/// keys (Start / Select / Option), re-applied via the machine's full-state
+/// setters on every event.
+#[derive(Clone, Copy, Debug, Default)]
+pub(crate) struct ControllerCache {
+    jacks: [Jack; 2],
     start: bool,
     select: bool,
     option: bool,
@@ -41,35 +72,108 @@ pub(crate) struct ControllerCache {
 
 impl ControllerCache {
     fn apply(self, machine: &mut Atari800xl) {
-        machine.set_joystick(self.up, self.down, self.left, self.right);
-        machine.set_fire(self.fire);
+        for (port, jack) in self.jacks.into_iter().enumerate() {
+            // The paddle buttons share the left and right lines.
+            let [first, second] = jack.triggers;
+            machine.set_controller_joystick(
+                port,
+                jack.up,
+                jack.down,
+                jack.left || first,
+                jack.right || second,
+            );
+            machine.set_controller_fire(port, jack.fire);
+        }
         machine.set_console_keys(self.start, self.select, self.option);
     }
 
+    /// Put every paddle that has been turned back where it was.
+    pub(crate) fn turn_paddles(self, machine: &mut Atari800xl) {
+        let paddles = self.jacks.into_iter().flat_map(|jack| jack.paddles);
+        for (paddle, count) in (0..).zip(paddles) {
+            if let Some(count) = count {
+                machine.set_paddle(paddle, count);
+            }
+        }
+    }
+
     /// Records a digital control by name. Returns `true` when the name
-    /// mapped to a joystick / fire / console control.
-    fn set_control(&mut self, name: &str, pressed: bool) -> bool {
+    /// mapped to a control on a jack that exists, or to a console key.
+    fn set_control(&mut self, port: u8, name: &str, pressed: bool) -> bool {
         match name {
-            "up" | "arrowup" => self.up = pressed,
-            "down" | "arrowdown" => self.down = pressed,
-            "left" | "arrowleft" => self.left = pressed,
-            "right" | "arrowright" => self.right = pressed,
-            "fire" | "fire1" | "button" => self.fire = pressed,
             "start" => self.start = pressed,
             "select" => self.select = pressed,
             "option" => self.option = pressed,
-            _ => return false,
+            _ => {
+                let Some(jack) = jack_index(port) else {
+                    return false;
+                };
+                let jack = &mut self.jacks[jack];
+                match name {
+                    "up" | "arrowup" => jack.up = pressed,
+                    "down" | "arrowdown" => jack.down = pressed,
+                    "left" | "arrowleft" => jack.left = pressed,
+                    "right" | "arrowright" => jack.right = pressed,
+                    "fire" | "fire1" | "button" => jack.fire = pressed,
+                    "trigger" | "trigger1" => jack.triggers[0] = pressed,
+                    "trigger2" => jack.triggers[1] = pressed,
+                    _ => return false,
+                }
+            }
         }
         true
     }
+
+    /// Records where a paddle is turned to. Returns `true` when the jack
+    /// exists.
+    fn set_paddle(&mut self, port: u8, paddle: usize, count: u8) -> bool {
+        let Some(jack) = jack_index(port) else {
+            return false;
+        };
+        self.jacks[jack].paddles[paddle] = Some(count);
+        true
+    }
+}
+
+/// The jack an input port names: 1 and 2 are the numbers on the machine, and 0
+/// is the main controller on every machine.
+fn jack_index(port: u8) -> Option<usize> {
+    match port {
+        0 | 1 => Some(0),
+        2 => Some(1),
+        _ => None,
+    }
+}
+
+/// Which of a jack's two paddles an axis turns.
+fn paddle_index(name: &str) -> Option<usize> {
+    match name {
+        "x" | "horizontal" | "pot0" | "paddle0" => Some(0),
+        "y" | "vertical" | "pot1" | "paddle1" => Some(1),
+        _ => None,
+    }
+}
+
+/// The count for a paddle turned by a signed axis, positive clockwise. The
+/// count falls as the knob turns clockwise: "Mapping the Atari" (Ian Chadwick,
+/// 1985), PADDL0.
+fn axis_to_count(value: i16) -> u8 {
+    let turn = i32::from(value) - i32::from(i16::MIN); // 0..=65535
+    let steps = (turn * i32::from(PADDLE_TRAVEL) + 32767) / 65535;
+    PADDLE_MAX - u8::try_from(steps).unwrap_or(PADDLE_TRAVEL)
+}
+
+/// The count for a paddle standing under a horizontal position.
+fn aim_to_count(at: (i16, i16)) -> u8 {
+    let (turn, _) = aim_to_pixels(at, u32::from(PADDLE_TRAVEL) + 1, 1);
+    PADDLE_MAX - u8::try_from(turn).unwrap_or(PADDLE_TRAVEL)
 }
 
 /// Apply one host input event. `Key` presses latch a POKEY scan code and
 /// raise the keyboard interrupt; releases clear the "key down" status.
 /// `Button` (and arrow / fire / console names arriving as `Key`) drive the
-/// P0 joystick, fire trigger, and console keys. The second joystick port
-/// and the POKEY paddle pots are not yet exposed by `emu198x-machine-atari-800xl`;
-/// wiring them is deferred.
+/// joysticks, paddle buttons and console keys; `Axis` and `Aim` turn the
+/// paddles.
 pub(crate) fn apply_input_event(
     machine: &mut Atari800xl,
     cache: &mut ControllerCache,
@@ -85,11 +189,25 @@ pub(crate) fn apply_input_event(
                 }
             } else {
                 // Not a keyboard key — try it as a joystick / console name.
-                apply_digital(machine, cache, &name.to_ascii_lowercase(), *pressed);
+                apply_digital(machine, cache, 1, name, *pressed);
             }
         }
-        InputEvent::Button { name, pressed, .. } => {
-            apply_digital(machine, cache, &name.to_ascii_lowercase(), *pressed);
+        InputEvent::Button {
+            port,
+            name,
+            pressed,
+        } => apply_digital(machine, cache, *port, name, *pressed),
+        InputEvent::Axis { port, name, value } => {
+            if let Some(paddle) = paddle_index(&name.to_ascii_lowercase())
+                && cache.set_paddle(*port, paddle, axis_to_count(*value))
+            {
+                cache.turn_paddles(machine);
+            }
+        }
+        InputEvent::Aim { port, at: Some(at) } => {
+            if cache.set_paddle(*port, 0, aim_to_count(*at)) {
+                cache.turn_paddles(machine);
+            }
         }
         _ => {}
     }
@@ -97,8 +215,14 @@ pub(crate) fn apply_input_event(
 
 /// Record a digital control by name and, if it mapped, push the whole
 /// controller state to the machine.
-fn apply_digital(machine: &mut Atari800xl, cache: &mut ControllerCache, name: &str, pressed: bool) {
-    if cache.set_control(name, pressed) {
+fn apply_digital(
+    machine: &mut Atari800xl,
+    cache: &mut ControllerCache,
+    port: u8,
+    name: &str,
+    pressed: bool,
+) {
+    if cache.set_control(port, &name.to_ascii_lowercase(), pressed) {
         cache.apply(machine);
     }
 }
@@ -219,25 +343,52 @@ fn letter_scancode(c: char) -> Option<u8> {
 
 #[cfg(test)]
 mod tests {
-    use super::{ControllerCache, SHIFT, char_scancode, key_scancode};
+    use super::{ControllerCache, SHIFT, aim_to_count, axis_to_count, char_scancode, key_scancode};
+    use emu198x_shell::aim_from_pixels;
 
     #[test]
     fn controller_maps_joystick_fire_and_console() {
         let mut cache = ControllerCache::default();
-        assert!(cache.set_control("up", true));
-        assert!(cache.up);
-        assert!(cache.set_control("arrowright", true));
-        assert!(cache.right);
-        assert!(cache.set_control("fire", true));
-        assert!(cache.fire);
-        assert!(cache.set_control("select", true));
+        assert!(cache.set_control(1, "up", true));
+        assert!(cache.jacks[0].up);
+        assert!(cache.set_control(0, "arrowright", true));
+        assert!(cache.jacks[0].right);
+        assert!(cache.set_control(1, "fire", true));
+        assert!(cache.jacks[0].fire);
+        assert!(cache.set_control(1, "select", true));
         assert!(cache.select);
-        assert!(cache.set_control("up", false));
-        assert!(!cache.up);
+        assert!(cache.set_control(1, "up", false));
+        assert!(!cache.jacks[0].up);
+        assert_eq!(cache.jacks[1], super::Jack::default());
         // Names that aren't controls are rejected (so `Key` falls back to the
         // keyboard table instead).
-        assert!(!cache.set_control("a", true));
-        assert!(!cache.set_control("return", true));
+        assert!(!cache.set_control(1, "a", true));
+        assert!(!cache.set_control(1, "return", true));
+    }
+
+    #[test]
+    fn ports_are_numbered_as_on_the_machine_and_the_rest_are_dropped() {
+        let mut cache = ControllerCache::default();
+        assert!(cache.set_control(2, "left", true));
+        assert!(cache.set_paddle(2, 1, 7));
+        assert!(cache.jacks[1].left);
+        assert_eq!(cache.jacks[1].paddles, [None, Some(7)]);
+        assert_eq!(cache.jacks[0], super::Jack::default());
+        assert!(!cache.set_control(3, "left", true));
+        assert!(!cache.set_paddle(3, 0, 7));
+        // The console keys belong to no jack.
+        assert!(cache.set_control(3, "start", true));
+    }
+
+    #[test]
+    fn a_paddle_count_falls_from_228_to_1_clockwise() {
+        for (value, count) in [(i16::MIN, 228), (0, 114), (i16::MAX, 1)] {
+            assert_eq!(axis_to_count(value), count, "axis {value}");
+        }
+        for (x, count) in [(0, 228), (114, 114), (227, 1)] {
+            let at = aim_from_pixels(x, 0, 228, 1).expect("on the picture");
+            assert_eq!(aim_to_count(at), count, "x {x}");
+        }
     }
 
     #[test]

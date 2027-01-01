@@ -263,6 +263,9 @@ impl Atari800xlRuntime {
         if let Some(disk) = disk {
             machine.sio_mut().insert_disk(1, disk);
         }
+        // A paddle stays where it was turned to. Nothing would say so again
+        // until the player next moved it.
+        self.controller_cache.turn_paddles(&mut machine);
         let width = machine.framebuffer_width();
         let height = machine.framebuffer_height();
         self.rgba_width = width;
