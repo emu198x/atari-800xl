@@ -163,6 +163,27 @@ impl<B: Atari800xlBoard> Atari800xlCore<B> {
         self.state.set_fire(pressed)
     }
     /// Delegate to the unchanged common engine.
+    #[allow(clippy::fn_params_excessive_bools)]
+    pub fn set_controller_joystick(
+        &mut self,
+        port: usize,
+        up: bool,
+        down: bool,
+        left: bool,
+        right: bool,
+    ) {
+        self.state
+            .set_controller_joystick(port, up, down, left, right);
+    }
+    /// Delegate to the unchanged common engine.
+    pub fn set_controller_fire(&mut self, port: usize, pressed: bool) {
+        self.state.set_controller_fire(port, pressed);
+    }
+    /// Delegate to the unchanged common engine.
+    pub fn set_paddle(&mut self, paddle: u8, count: u8) {
+        self.state.set_paddle(paddle, count);
+    }
+    /// Delegate to the unchanged common engine.
     pub fn set_console_keys(&mut self, start: bool, select: bool, option: bool) {
         self.state.set_console_keys(start, select, option)
     }

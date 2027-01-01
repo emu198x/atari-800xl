@@ -232,6 +232,19 @@ pub struct Atari800xlState {
     option_held_until_frame: u64,
 }
 
+/// The controller jacks on an XL or XE.
+const JOYSTICK_PORTS: usize = 2;
+
+/// Paddles the two controller jacks take: two on each.
+const PADDLES: u8 = 4;
+
+/// The count a fully clockwise paddle reads. "Altirra Hardware Reference
+/// Manual" (Avery Lee), § 7.2, gives the range as 1 to 228.
+const PADDLE_MIN: u8 = 1;
+
+/// The count a fully anticlockwise paddle reads, and an empty jack.
+const PADDLE_MAX: u8 = 228;
+
 /// How long OPTION is held for the OS after a cold start with BASIC off.
 const OPTION_HOLD_FRAMES: u64 = 60;
 
@@ -288,8 +301,11 @@ impl Atari800xlState {
         let mut cpu = M6502::new();
         cpu.reset();
         let mut pokey = Pokey::new(region.cpu_hz());
-        pokey.set_pot(0, 114);
-        pokey.set_pot(1, 114);
+        // Nothing is plugged in yet, and a pot line nothing charges reads the
+        // full count. Programs use that to tell whether a paddle is there.
+        for pot in 0..PADDLES {
+            pokey.set_pot(pot, PADDLE_MAX);
+        }
         let mut pia = Pia6520::new();
         // CRB bit 2 = 0 → next $D302 write addresses DDR_B.
         pia.write(0x02, 0xFF);
@@ -943,28 +959,71 @@ impl Atari800xlState {
         self.pokey.take_buffer()
     }
 
-    /// Set joystick direction via PIA PORTA (active-low bits 0-3).
+    /// Hold the joystick in controller jack 1. The same as
+    /// [`set_controller_joystick`](Self::set_controller_joystick) on port 0.
     #[allow(clippy::fn_params_excessive_bools)]
     pub fn set_joystick(&mut self, up: bool, down: bool, left: bool, right: bool) {
-        let mut value: u8 = 0xFF;
-        if up {
-            value &= !0x01;
-        }
-        if down {
-            value &= !0x02;
-        }
-        if left {
-            value &= !0x04;
-        }
-        if right {
-            value &= !0x08;
-        }
-        self.pia.set_port_a_input(value);
+        self.set_controller_joystick(0, up, down, left, right);
     }
 
-    /// Set fire button (GTIA TRIG0).
+    /// Hold the joystick in a controller jack: `port` 0 is jack 1 and `port` 1
+    /// is jack 2. Any other port does nothing. The other jack is untouched.
+    ///
+    /// The directions are active-low on PIA port A, jack 1 on bits 0-3 and
+    /// jack 2 on bits 4-7, in the order up, down, left, right. A pair of
+    /// paddles has its buttons on two of these lines: the first paddle's on
+    /// left and the second's on right ("Mapping the Atari", Ian Chadwick,
+    /// 1985, PTRIG0 and PORTA).
+    #[allow(clippy::fn_params_excessive_bools)]
+    pub fn set_controller_joystick(
+        &mut self,
+        port: usize,
+        up: bool,
+        down: bool,
+        left: bool,
+        right: bool,
+    ) {
+        if port >= JOYSTICK_PORTS {
+            return;
+        }
+        let held = u8::from(up) | u8::from(down) << 1 | u8::from(left) << 2 | u8::from(right) << 3;
+        let shift = port * 4;
+        let other_jack = self.pia.input_a & !(0x0F << shift);
+        self.pia
+            .set_port_a_input(other_jack | (!held & 0x0F) << shift);
+    }
+
+    /// Press the fire button in controller jack 1 (GTIA TRIG0).
     pub fn set_fire(&mut self, pressed: bool) {
-        self.gtia.set_trigger(0, pressed);
+        self.set_controller_fire(0, pressed);
+    }
+
+    /// Press a joystick's fire button: GTIA TRIG0 for `port` 0 (jack 1) and
+    /// TRIG1 for `port` 1 (jack 2). Any other port does nothing: on this board
+    /// TRIG2 and TRIG3 are not controller inputs.
+    pub fn set_controller_fire(&mut self, port: usize, pressed: bool) {
+        match port {
+            0 => self.gtia.set_trigger(0, pressed),
+            1 => self.gtia.set_trigger(1, pressed),
+            _ => {}
+        }
+    }
+
+    /// Turn a paddle. Paddles 0 and 1 share jack 1, and 2 and 3 share jack 2;
+    /// each is on the POKEY pot input of its own number. Any other paddle does
+    /// nothing.
+    ///
+    /// `count` is what the program reads from POT0-POT3 when a scan completes:
+    /// 1 with the knob fully clockwise, rising to 228 as it turns
+    /// anticlockwise. An empty jack also reads 228, which is how both start.
+    /// Counts outside that range are brought into it. The button is a
+    /// direction line: see
+    /// [`set_controller_joystick`](Self::set_controller_joystick).
+    pub fn set_paddle(&mut self, paddle: u8, count: u8) {
+        if paddle < PADDLES {
+            self.pokey
+                .set_pot(paddle, count.clamp(PADDLE_MIN, PADDLE_MAX));
+        }
     }
 
     /// Set console keys (START / SELECT / OPTION) via GTIA CONSOL.
@@ -2212,6 +2271,53 @@ mod tests {
         assert_eq!(sys.pia.input_a & 0x01, 0);
         sys.set_joystick(false, false, false, false);
         assert_eq!(sys.pia.input_a & 0x0F, 0x0F);
+    }
+
+    #[test]
+    fn each_jack_keeps_its_own_directions() {
+        let mut sys =
+            Atari800xlState::new(None, None, Some(trap_cart()), Atari800xlRegion::Ntsc, false)
+                .expect("init");
+        sys.set_controller_joystick(1, false, true, false, true);
+        assert_eq!(sys.pia.input_a, 0x5F);
+        sys.set_joystick(true, false, true, false);
+        assert_eq!(sys.pia.input_a, 0x5A);
+        sys.set_controller_joystick(1, false, false, false, false);
+        assert_eq!(sys.pia.input_a, 0xFA);
+        // There are no jacks 3 and 4 on this board.
+        sys.set_controller_joystick(2, true, true, true, true);
+        assert_eq!(sys.pia.input_a, 0xFA);
+    }
+
+    #[test]
+    fn only_the_two_jacks_reach_the_triggers() {
+        let mut sys =
+            Atari800xlState::new(None, None, Some(trap_cart()), Atari800xlRegion::Ntsc, false)
+                .expect("init");
+        let triggers =
+            |sys: &mut Atari800xlState| [0xD010, 0xD011, 0xD012, 0xD013].map(|a| sys.mem_read(a));
+        let idle = triggers(&mut sys);
+        sys.set_controller_fire(1, true);
+        assert_eq!(triggers(&mut sys), [idle[0], 0, idle[2], idle[3]]);
+        // TRIG3 senses the cartridge, so a third player must not reach it.
+        sys.set_controller_fire(1, false);
+        sys.set_controller_fire(2, true);
+        sys.set_controller_fire(3, true);
+        assert_eq!(triggers(&mut sys), idle);
+    }
+
+    #[test]
+    fn empty_jacks_read_the_full_count_and_paddles_stay_in_range() {
+        let mut sys =
+            Atari800xlState::new(None, None, Some(trap_cart()), Atari800xlRegion::Ntsc, false)
+                .expect("init");
+        let pots = |sys: &Atari800xlState| [0, 1, 2, 3].map(|pot| sys.pokey.pot(pot));
+        assert_eq!(pots(&sys), [228; 4]);
+        for (paddle, count) in [(0, 0), (1, 114), (2, 255), (3, 1), (4, 7)] {
+            sys.set_paddle(paddle, count);
+        }
+        assert_eq!(pots(&sys), [1, 114, 228, 1]);
+        assert_eq!(sys.pokey.pot(4), 0, "there is no fifth paddle");
     }
 
     /// Letting the GTIA fall behind must never show. Each random program is
