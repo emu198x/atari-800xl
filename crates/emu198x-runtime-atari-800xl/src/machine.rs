@@ -148,6 +148,26 @@ impl Atari800xlMachine {
         dispatch!(self,m=>m.set_fire(pressed))
     }
     /// Delegate to the selected fixed board.
+    #[allow(clippy::fn_params_excessive_bools)]
+    pub fn set_controller_joystick(
+        &mut self,
+        port: usize,
+        up: bool,
+        down: bool,
+        left: bool,
+        right: bool,
+    ) {
+        dispatch!(self,m=>m.set_controller_joystick(port, up, down, left, right))
+    }
+    /// Delegate to the selected fixed board.
+    pub fn set_controller_fire(&mut self, port: usize, pressed: bool) {
+        dispatch!(self,m=>m.set_controller_fire(port, pressed))
+    }
+    /// Delegate to the selected fixed board.
+    pub fn set_paddle(&mut self, paddle: u8, count: u8) {
+        dispatch!(self,m=>m.set_paddle(paddle, count))
+    }
+    /// Delegate to the selected fixed board.
     pub fn set_console_keys(&mut self, start: bool, select: bool, option: bool) {
         dispatch!(self,m=>m.set_console_keys(start, select, option))
     }

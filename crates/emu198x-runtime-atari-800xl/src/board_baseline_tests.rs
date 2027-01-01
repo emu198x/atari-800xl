@@ -158,6 +158,24 @@ fn prepared(model: Model, banked: bool) -> Atari800xlRuntime {
     r
 }
 
+/// The recorded state with its controller jacks empty. The recordings were made
+/// while the board centred two paddles nothing had plugged in; that is the only
+/// difference, and no scan has run, so the values and counters after the
+/// targets are still zero.
+fn with_empty_jacks(mut recorded: Vec<u8>) -> Vec<u8> {
+    let mut centred = [0; 24];
+    centred[..2].fill(114);
+    let mut found = recorded
+        .windows(centred.len())
+        .enumerate()
+        .filter_map(|(at, window)| (window == centred).then_some(at));
+    let at = found.next().expect("the recorded pots");
+    assert_eq!(found.next(), None, "the recorded pots appear once");
+    drop(found);
+    recorded[at..at + 4].fill(228);
+    recorded
+}
+
 fn all(root: &Path, capture: bool) -> Result<(), Box<dyn Error>> {
     assert_eq!(Model::ALL.len(), 4);
     for model in Model::ALL {
@@ -180,6 +198,7 @@ fn all(root: &Path, capture: bool) -> Result<(), Box<dyn Error>> {
                 } else {
                     let expected = std::fs::read(file)?;
                     if suffix.ends_with("state") {
+                        let expected = with_empty_jacks(expected);
                         assert!(
                             legacy_envelope::matches_without_unattached_scanner(
                                 &value, &expected, 21, 22
@@ -201,6 +220,7 @@ fn all(root: &Path, capture: bool) -> Result<(), Box<dyn Error>> {
             {
                 let expected = std::fs::read(root.join(format!("{id}.{suffix}")))?;
                 if suffix.ends_with("state") {
+                    let expected = with_empty_jacks(expected);
                     assert!(
                         legacy_envelope::matches_without_unattached_scanner(
                             &value, &expected, 21, 22
