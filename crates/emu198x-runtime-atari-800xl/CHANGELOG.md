@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.54.5](https://github.com/emu198x/atari-800xl/compare/emu198x-runtime-atari-800xl-v0.54.4...emu198x-runtime-atari-800xl-v0.54.5) - 2027-01-02
+
+### Fixed
+
+- refuse characters the Atari 800XL has no key for
+
 ## [0.54.4](https://github.com/emu198x/atari-800xl/compare/emu198x-runtime-atari-800xl-v0.54.3...emu198x-runtime-atari-800xl-v0.54.4) - 2027-01-02
 
 ### Added
