@@ -646,6 +646,22 @@ impl emu198x_shell::KeyboardTarget for Atari800xlRuntime {
             default_type_settle_frames: 0,
         }
     }
+
+    /// How long after `ch` the ROM can take another key. It remembers only the
+    /// last key pressed, so most of those typed while BASIC stores a line are
+    /// lost.
+    ///
+    /// Storing takes longer for a longer line, and for a bigger program. With
+    /// 32 KB of program a short line takes up to 20 frames and a 108-character
+    /// one up to 30. Replacing a line moves the program twice, which the figure
+    /// allows for.
+    fn catch_up_frames(&self, ch: char, line_length: u32) -> u32 {
+        if matches!(ch, '\n' | '\r') {
+            50 + line_length / 4
+        } else {
+            0
+        }
+    }
 }
 
 /// Read an ATR image into the disk the drive holds. The drive needs only the
@@ -659,4 +675,19 @@ fn disk_from_atr(bytes: &[u8]) -> Result<Disk, String> {
         .collect();
     Disk::new(atr.sector_size(), data, atr.write_protected())
         .ok_or_else(|| "the ATR's sectors do not make a whole disk".to_owned())
+}
+
+#[cfg(test)]
+mod typing_tests {
+    use super::{Atari800xlRuntime, Model};
+    use emu198x_shell::KeyboardTarget;
+
+    /// The times come from the real ROM; `tests/typed_program.rs` checks them.
+    #[test]
+    fn typed_text_waits_for_the_rom() {
+        let keyboard = Atari800xlRuntime::blank(Model::ALL[0]);
+        assert_eq!(keyboard.catch_up_frames('A', 70), 0);
+        assert!(keyboard.catch_up_frames('\n', 0) >= 20);
+        assert!(keyboard.catch_up_frames('\n', 108) >= 30);
+    }
 }
