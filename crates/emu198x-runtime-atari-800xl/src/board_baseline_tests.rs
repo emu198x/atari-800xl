@@ -158,24 +158,6 @@ fn prepared(model: Model, banked: bool) -> Atari800xlRuntime {
     r
 }
 
-/// The recorded state with its controller jacks empty. The recordings were made
-/// while the board centred two paddles nothing had plugged in; that is the only
-/// difference, and no scan has run, so the values and counters after the
-/// targets are still zero.
-fn with_empty_jacks(mut recorded: Vec<u8>) -> Vec<u8> {
-    let mut centred = [0; 24];
-    centred[..2].fill(114);
-    let mut found = recorded
-        .windows(centred.len())
-        .enumerate()
-        .filter_map(|(at, window)| (window == centred).then_some(at));
-    let at = found.next().expect("the recorded pots");
-    assert_eq!(found.next(), None, "the recorded pots appear once");
-    drop(found);
-    recorded[at..at + 4].fill(228);
-    recorded
-}
-
 fn all(root: &Path, capture: bool) -> Result<(), Box<dyn Error>> {
     assert_eq!(Model::ALL.len(), 4);
     for model in Model::ALL {
@@ -185,52 +167,63 @@ fn all(root: &Path, capture: bool) -> Result<(), Box<dyn Error>> {
                 model.variant_id(),
                 if banked { "-xegs" } else { "" }
             );
+            let file = |suffix: &str| root.join(format!("{id}.{suffix}"));
             let mut r = prepared(model, banked);
             let initial = r.snapshot()?;
             let (after, frames, audio) = continued(&mut r)?;
-            for (suffix, value) in ["state", "after.state", "frames", "audio"]
-                .into_iter()
-                .zip([initial.clone(), after, frames, audio])
-            {
-                let file = root.join(format!("{id}.{suffix}"));
-                if capture {
-                    std::fs::write(file, value)?;
-                } else {
-                    let expected = std::fs::read(file)?;
-                    if suffix.ends_with("state") {
-                        let expected = with_empty_jacks(expected);
-                        assert!(
-                            legacy_envelope::matches_without_unattached_scanner(
-                                &value, &expected, 21, 22
-                            ),
-                            "original {id}.{suffix}"
-                        );
-                    } else {
-                        assert!(value == expected, "original {id}.{suffix}");
-                    }
-                }
-            }
             let mut restored = Atari800xlRuntime::blank(model);
             restored.restore(&initial)?;
             assert_eq!(restored.snapshot()?, initial);
-            let (after, frames, audio) = continued(&mut restored)?;
-            for (suffix, value) in ["after.state", "frames", "audio"]
-                .into_iter()
-                .zip([after, frames, audio])
-            {
-                let expected = std::fs::read(root.join(format!("{id}.{suffix}")))?;
-                if suffix.ends_with("state") {
-                    let expected = with_empty_jacks(expected);
-                    assert!(
-                        legacy_envelope::matches_without_unattached_scanner(
-                            &value, &expected, 21, 22
-                        ),
-                        "restored {id}.{suffix}"
-                    );
-                } else {
-                    assert!(value == expected, "restored {id}.{suffix}");
-                }
+            assert!(
+                continued(&mut restored)? == (after.clone(), frames.clone(), audio.clone()),
+                "restored {id}"
+            );
+            if capture {
+                std::fs::write(file("state"), initial)?;
+                std::fs::write(file("after.state"), after)?;
+                std::fs::write(file("frames"), frames)?;
+                std::fs::write(file("audio"), audio)?;
+                continue;
             }
+
+            // A machine built today differs from the recorded one only in its
+            // noise and in having nothing plugged into its jacks, where the
+            // recorded board centred two paddles.
+            let recorded = std::fs::read(file("state"))?;
+            let save = legacy::with_unattached_scanner(&recorded, &initial, 22);
+            let (mut now, then) = (legacy::split(&initial), legacy::split(&save));
+            assert!(
+                legacy::same_but_for_noise(&now, &then),
+                "original {id}.state"
+            );
+            legacy::assert_other_changes_are_refused(&mut now, &then);
+            assert!(!now.old_noise && then.old_noise);
+            assert_eq!(now.pots.targets, [228; 8]);
+            assert_eq!(then.pots.targets, [114, 114, 0, 0, 0, 0, 0, 0]);
+            let recorded_frames = std::fs::read(file("frames"))?;
+            assert!(frames == recorded_frames, "original {id}.frames");
+
+            // The recorded machine, as version 22 saved it, carries its noise
+            // tables along, so it must still give the recorded sound bit for bit.
+            let mut old = Atari800xlRuntime::blank(model);
+            old.restore(&save)?;
+            let (after, frames, audio) = continued(&mut old)?;
+            assert!(frames == recorded_frames, "version 22 {id}.frames");
+            assert!(
+                audio == std::fs::read(file("audio"))?,
+                "version 22 {id}.audio"
+            );
+            let recorded = std::fs::read(file("after.state"))?;
+            let recorded = legacy::with_unattached_scanner(&recorded, &after, 22);
+            let (now, then) = (legacy::split(&after), legacy::split(&recorded));
+            assert!(
+                now.rest[1..] == then.rest[1..],
+                "version 22 {id}.after.state"
+            );
+            // The inputs nobody had set load as nothing plugged in.
+            assert_eq!(now.pots.targets, [114, 114, 228, 228, 228, 228, 228, 228]);
+            assert_eq!(now.pots.latches, then.pots.latches);
+            assert_eq!(now.pots.scanning, then.pots.scanning);
         }
     }
     Ok(())
@@ -254,4 +247,4 @@ fn capture_original_board_states() {
 }
 
 #[path = "../../../test-data/atari-pokey/legacy-envelope-comparison.rs"]
-mod legacy_envelope;
+mod legacy;

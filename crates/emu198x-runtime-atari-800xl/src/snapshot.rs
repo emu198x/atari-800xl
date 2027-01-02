@@ -41,7 +41,10 @@ use crate::runtime::Atari800xlRuntime;
 /// Version 20 stores a mounted disk as the drive's own sectors, not an ATR.
 /// Version 21 records the board's RAM fit, for the 130XE's extended banks.
 /// Version 22 preserves the physical POKEY keyboard scan stage.
-const SNAPSHOT_VERSION: u16 = 22;
+/// Version 23 stores POKEY's paddle scan as one counter and its charge.
+const SNAPSHOT_VERSION: u16 = 23;
+/// Still loads: POKEY converts the eight paddle counters it used to save.
+const EIGHT_PADDLE_COUNTERS_VERSION: u16 = 22;
 
 /// Borrowing envelope used during encode — avoids cloning the live machine.
 #[derive(Serialize)]
@@ -87,7 +90,7 @@ pub(crate) fn decode(runtime: &mut Atari800xlRuntime, bytes: &[u8]) -> Result<()
             reason: format!("decode failed: {reason}"),
         }
     })?;
-    if version != SNAPSHOT_VERSION {
+    if !matches!(version, SNAPSHOT_VERSION | EIGHT_PADDLE_COUNTERS_VERSION) {
         return Err(MachineError::InvalidSnapshot {
             reason: format!("unsupported snapshot version {version}; expected {SNAPSHOT_VERSION}"),
         });
@@ -96,7 +99,7 @@ pub(crate) fn decode(runtime: &mut Atari800xlRuntime, bytes: &[u8]) -> Result<()
         postcard::from_bytes(bytes).map_err(|reason| MachineError::InvalidSnapshot {
             reason: format!("decode failed: {reason}"),
         })?;
-    debug_assert_eq!(snapshot.version, SNAPSHOT_VERSION);
+    debug_assert_eq!(snapshot.version, version);
     if snapshot.model_id != runtime.model().model_id() {
         return Err(MachineError::InvalidSnapshot {
             reason: format!(
@@ -133,7 +136,7 @@ mod tests {
         let old = postcard::to_allocvec(&21u16).expect("old version prefix");
         let error = decode(&mut runtime, &old).expect_err("old layout must reject");
         assert!(matches!(error, MachineError::InvalidSnapshot { reason }
-            if reason == "unsupported snapshot version 21; expected 22"));
+            if reason == "unsupported snapshot version 21; expected 23"));
         assert_eq!(super::encode(&runtime).expect("unchanged snapshot"), before);
     }
 
