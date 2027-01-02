@@ -2313,11 +2313,12 @@ mod tests {
                 .expect("init");
         let pots = |sys: &Atari800xlState| [0, 1, 2, 3].map(|pot| sys.pokey.pot(pot));
         assert_eq!(pots(&sys), [228; 4]);
+        let fifth = sys.pokey.pot(4);
         for (paddle, count) in [(0, 0), (1, 114), (2, 255), (3, 1), (4, 7)] {
             sys.set_paddle(paddle, count);
         }
         assert_eq!(pots(&sys), [1, 114, 228, 1]);
-        assert_eq!(sys.pokey.pot(4), 0, "there is no fifth paddle");
+        assert_eq!(sys.pokey.pot(4), fifth, "there is no fifth paddle");
     }
 
     /// Letting the GTIA fall behind must never show. Each random program is
