@@ -250,6 +250,19 @@ fn key_scancode(name: &str) -> Option<u8> {
     char_scancode(c)
 }
 
+/// Whether a `Key` event called `name` reaches the keyboard, a console key or
+/// the first joystick.
+pub(crate) fn knows_name(name: &str) -> bool {
+    key_scancode(name).is_some()
+        || ControllerCache::default().set_control(1, &name.to_ascii_lowercase(), true)
+}
+
+/// Whether pressing `c`'s key prints `c`. The `}` name is Shift+`<`, the key
+/// marked CLEAR, which empties the screen and prints nothing.
+pub(crate) fn types_a_character(c: char) -> bool {
+    c != '}' && char_scancode(c).is_some()
+}
+
 /// POKEY scan code for a single printable character, Shift baked in where the
 /// character lives in the shift table.
 fn char_scancode(c: char) -> Option<u8> {
@@ -343,7 +356,10 @@ fn letter_scancode(c: char) -> Option<u8> {
 
 #[cfg(test)]
 mod tests {
-    use super::{ControllerCache, SHIFT, aim_to_count, axis_to_count, char_scancode, key_scancode};
+    use super::{
+        ControllerCache, SHIFT, aim_to_count, axis_to_count, char_scancode, key_scancode,
+        knows_name, types_a_character,
+    };
     use emu198x_shell::aim_from_pixels;
 
     #[test]
@@ -388,6 +404,27 @@ mod tests {
         for (x, count) in [(0, 228), (114, 114), (227, 1)] {
             let at = aim_from_pixels(x, 0, 228, 1).expect("on the picture");
             assert_eq!(aim_to_count(at), count, "x {x}");
+        }
+    }
+
+    /// The 800XL has no key for these, and Shift+`<` clears the screen.
+    #[test]
+    fn a_character_with_no_key_is_refused() {
+        for c in ['{', '}', '~', '`', '£', '\u{1}'] {
+            assert!(!types_a_character(c), "{c:?}");
+        }
+        for c in ['A', 'a', '0', '"', '|', '<', ' '] {
+            assert!(types_a_character(c), "{c:?}");
+        }
+    }
+
+    #[test]
+    fn a_name_no_key_or_control_has_is_not_valid() {
+        for name in ["Return", "a", "}", "start", "up", "esc"] {
+            assert!(knows_name(name), "{name}");
+        }
+        for name in ["", "f1", "~", "nonsense"] {
+            assert!(!knows_name(name), "{name}");
         }
     }
 

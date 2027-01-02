@@ -618,23 +618,22 @@ emu198x_shell::impl_6502_debug_primitives!(Atari800xlRuntime);
 
 // Keyboard description for the shared `press_key` / `type_string` tools. The
 // 800XL types a character by pressing the keycap of the same name (newline →
-// `Return`); the input layer drops names it doesn't recognise, so any
-// single character is accepted. Hold 3 / settle 6 match the prior tool.
+// `Return`). A name the input layer would drop is refused here, so a script
+// learns of it. Hold 3 / settle 6 match the prior tool.
 impl emu198x_shell::KeyboardTarget for Atari800xlRuntime {
     fn key_name_is_valid(&self, name: &str) -> bool {
-        !name.is_empty()
+        crate::input::knows_name(name)
     }
 
     fn key_names_hint(&self) -> &'static str {
-        "a single character (case-insensitive) or Return"
+        "a character on the keyboard, Return, Space, Esc, Tab, Delete, Caps, Start, Select or Option"
     }
 
     fn keys_for_char(&self, ch: char) -> Option<Vec<String>> {
-        Some(vec![if ch == '\n' || ch == '\r' {
-            "Return".to_owned()
-        } else {
-            ch.to_string()
-        }])
+        if ch == '\n' || ch == '\r' {
+            return Some(vec!["Return".to_owned()]);
+        }
+        crate::input::types_a_character(ch).then(|| vec![ch.to_string()])
     }
 
     fn key_timing(&self) -> emu198x_shell::KeyTiming {
