@@ -20,6 +20,15 @@ The private `emu198x-runtime-atari-800xl/src/board_baseline_tests.rs` recipe req
 these files and compares both original execution and restored continuation.
 Capture also performs an immediate restore/replay check.
 
+POKEY 0.1.4 corrected the two short noise tables and 0.1.5 stores the paddle
+scan differently, so a machine built today no longer equals these files byte
+for byte. The replay makes two comparisons. A new machine must match the
+recorded one everywhere but the noise, the sound that follows from it and the
+paddle inputs, and must draw the recorded frames. The recorded machine, in the
+form version 22 saved it, must load and continue to the recorded frames, sound
+bits and final state. A save carries its noise tables, which is why the sound
+still matches. The files are unchanged.
+
 SHA-256 identities:
 
 ```text
