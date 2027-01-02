@@ -7,6 +7,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.54.4](https://github.com/emu198x/atari-800xl/compare/emu198x-runtime-atari-800xl-v0.54.3...emu198x-runtime-atari-800xl-v0.54.4) - 2027-01-02
+
+### Added
+
+- play two-player and paddle games on the 800XL and 130XE
+
+### Fixed
+
+- *(atari-800xl)* play POKEY's short noise and read paddles as the chip does
+
 ## [0.54.3](https://github.com/emu198x/atari-800xl/compare/emu198x-runtime-atari-800xl-v0.54.2...emu198x-runtime-atari-800xl-v0.54.3) - 2026-12-31
 
 ### Dependencies
