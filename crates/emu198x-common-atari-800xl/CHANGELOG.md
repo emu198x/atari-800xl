@@ -7,6 +7,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.53.7](https://github.com/emu198x/atari-800xl/compare/emu198x-common-atari-800xl-v0.53.6...emu198x-common-atari-800xl-v0.53.7) - 2027-01-02
+
+### Added
+
+- read both controller jacks and four paddles on the XL and XE boards
+
+### Fixed
+
+- *(atari-800xl)* play POKEY's short noise and read paddles as the chip does
+
 ## [0.53.6](https://github.com/emu198x/atari-800xl/compare/emu198x-common-atari-800xl-v0.53.5...emu198x-common-atari-800xl-v0.53.6) - 2026-12-31
 
 ### Fixed
